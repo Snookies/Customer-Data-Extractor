@@ -1,0 +1,252 @@
+<title>Customer Data Extractor</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: two columns on desktop (paste box left, results right), stacked on phones. */
+:root {
+  --bg: #f3f5f6;
+  --surface: #ffffff;
+  --fg: #172023;
+  --muted: #5c6a6e;
+  --line: #d5dcde;
+  --accent: #0b6e7a;
+  --accent-fg: #ffffff;
+  --accent-soft: #dff0f2;
+  --manual: #fff6e0;
+  --manual-line: #e6cf94;
+  --ok: #1d7a3e;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #101719; --surface: #182124; --fg: #e5ecee; --muted: #9bacb0; --line: #2c393d;
+    --accent: #4fc3d1; --accent-fg: #06262b; --accent-soft: #17383d;
+    --manual: #2e2713; --manual-line: #5d4f22; --ok: #5cc785;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #101719; --surface: #182124; --fg: #e5ecee; --muted: #9bacb0; --line: #2c393d;
+  --accent: #4fc3d1; --accent-fg: #06262b; --accent-soft: #17383d;
+  --manual: #2e2713; --manual-line: #5d4f22; --ok: #5cc785;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 14px; line-height: 1.5;
+  padding-block: 24px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 1040px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; }
+h1 { font-size: 20px; font-weight: 600; margin: 0; letter-spacing: -0.01em; }
+.sub { color: var(--muted); margin: 0; font-size: 13px; }
+.grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 760px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.panel h2 { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 0; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+textarea {
+  width: 100%; min-height: 360px; resize: vertical; font-family: var(--font-mono); font-size: 12.5px; line-height: 1.5;
+  background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 6px; padding: 10px;
+}
+.field { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 4px 10px; align-items: center; }
+@media (max-width: 480px) { .field { grid-template-columns: minmax(0, 1fr); } }
+.field label { font-weight: 500; font-size: 13px; color: var(--muted); }
+.field .row { display: flex; gap: 6px; min-width: 0; }
+input[type="text"] {
+  flex: 1; min-width: 0; font: inherit; color: var(--fg); background: var(--surface);
+  border: 1px solid var(--line); border-radius: 6px; padding: 7px 9px;
+}
+input.manual { background: var(--manual); border-color: var(--manual-line); }
+input.mono { font-family: var(--font-mono); }
+input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.divider { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+.divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+a.btn { display: inline-flex; align-items: center; white-space: nowrap; font-weight: 500; font-size: 12px; padding: 5px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--fg); text-decoration: none; }
+a.btn:hover { border-color: var(--accent); }
+input[aria-invalid="true"] { border-color: #c0392b; }
+button {
+  font: inherit; font-weight: 500; border-radius: 6px; padding: 7px 14px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--surface); color: var(--fg);
+}
+button:hover { border-color: var(--accent); }
+button.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+button.small { padding: 5px 10px; font-size: 12px; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.status { font-size: 13px; color: var(--muted); min-height: 1.4em; }
+.status.ok { color: var(--ok); }
+.status.err { color: #c0392b; }
+.hint { font-size: 12px; color: var(--muted); margin: 0; }
+.swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; background: var(--manual); border: 1px solid var(--manual-line); vertical-align: -1px; margin-right: 4px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Customer Data Extractor</h1>
+    <p class="sub">Runs in your browser. Nothing you paste is sent or saved anywhere.</p>
+  </header>
+
+  <div class="grid">
+    <section class="panel" aria-labelledby="h-in">
+      <h2 id="h-in"><span>Pasted customer text</span></h2>
+      <textarea id="input" spellcheck="false" placeholder="Paste the copied customer text here. The last Customer: block is used."></textarea>
+      <div class="actions">
+        <button class="primary" id="btn-extract" type="button">Extract</button>
+        <button id="btn-clear" type="button">Clear</button>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="h-out">
+      <h2 id="h-out"><span>Results</span></h2>
+
+      <div class="field"><label for="f-cuenta">Numero de Cuenta</label><div class="row"><input type="text" id="f-cuenta"></div></div>
+      <div class="field"><label for="f-nombre">Nombre</label><div class="row"><input type="text" id="f-nombre"></div></div>
+      <div class="field"><label for="f-tel">Telefono</label><div class="row"><input type="text" id="f-tel"></div></div>
+      <div class="field"><label for="f-dir">Direccion</label><div class="row"><input type="text" id="f-dir"></div></div>
+      <div class="field"><label for="f-coords">Coordenadas</label>
+        <div class="row"><input type="text" id="f-coords" class="mono" placeholder="18.4655, -66.1057" autocomplete="off"><a class="btn" id="btn-map" href="#" target="_blank" rel="noopener" hidden>Open map</a></div>
+      </div>
+
+      <div class="divider">From NetHorizhon (type these in)</div>
+
+      <div class="field"><label for="f-fsan">FSAN to search</label>
+        <div class="row"><input type="text" id="f-fsan" class="mono" readonly><button class="small" id="btn-fsan" type="button">Copy</button></div>
+      </div>
+      <div class="field"><label for="f-gpon">Gpon</label><div class="row"><input type="text" id="f-gpon" class="manual mono"></div></div>
+      <div class="field"><label for="f-fiber">Fiberhood</label><div class="row"><input type="text" id="f-fiber" class="manual mono"></div></div>
+      <div class="field"><label for="f-mxk">MXK</label><div class="row"><input type="text" id="f-mxk" class="manual mono"></div></div>
+      <p class="hint"><span class="swatch"></span>Yellow fields are filled by hand. They clear when a different account is extracted.</p>
+
+      <div class="actions">
+        <button class="primary" id="btn-copy" type="button">Copy all</button>
+        <span class="status" id="status" role="status" aria-live="polite"></span>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var els = {
+    input: $('input'), cuenta: $('f-cuenta'), nombre: $('f-nombre'), tel: $('f-tel'), dir: $('f-dir'),
+    fsan: $('f-fsan'), gpon: $('f-gpon'), fiber: $('f-fiber'), mxk: $('f-mxk'), coords: $('f-coords'), map: $('btn-map'),
+    status: $('status')
+  };
+  var lastAccount = '';
+  var statusTimer;
+
+  function setStatus(msg, kind) {
+    els.status.textContent = msg;
+    els.status.className = 'status' + (kind ? ' ' + kind : '');
+    clearTimeout(statusTimer);
+    if (msg) statusTimer = setTimeout(function () { els.status.textContent = ''; els.status.className = 'status'; }, 4000);
+  }
+
+  function escapeRe(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+
+  function mapsUrl(c) {
+    var m = /^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/.exec(c);
+    return m ? 'https://www.google.com/maps?q=' + m[1] + ',' + m[2] : '';
+  }
+
+  function renderCoords() {
+    var v = els.coords.value.trim();
+    var url = v ? mapsUrl(v) : '';
+    els.map.hidden = !url;
+    if (url) els.map.href = url;
+    els.coords.setAttribute('aria-invalid', v && !url ? 'true' : 'false');
+    els.coords.title = v && !url ? 'Use the format 18.4655, -66.1057' : '';
+  }
+
+  function extract() {
+    var raw = els.input.value.trim();
+    if (!raw) { setStatus('Paste the customer text first.', 'err'); return; }
+
+    var blocks = raw.split(/(?=Customer:\s*[A-Z]+\d+-\d+)/);
+    var block = blocks[blocks.length - 1];
+
+    function between(start, end) {
+      var re = new RegExp(escapeRe(start) + '\\s*([\\s\\S]*?)\\s*' + escapeRe(end));
+      var m = re.exec(block);
+      return m ? m[1].trim() : '';
+    }
+
+    var account = between('Customer:', 'Status:');
+    els.cuenta.value = account;
+    els.nombre.value = between('Full Name:', 'Email:');
+    els.tel.value = between('Phone 1:', 'SSN:');
+    els.dir.value = between('Unit Address:', '• Coordinates:');
+
+    var fsan = between('• FSAN (UA Name):', '• UA Type:');
+    if (fsan.toUpperCase().indexOf('ZNTS') === 0) fsan = fsan.slice(4);
+    els.fsan.value = fsan.trim().toUpperCase();
+
+    var cm = /Coordinates:\s*(-?[\d.]+),\s*(-?[\d.]+)/.exec(block);
+    var newAccount = account !== lastAccount;
+    if (cm) els.coords.value = cm[1] + ', ' + cm[2];
+    else if (newAccount) els.coords.value = '';
+    renderCoords();
+
+    if (newAccount) {
+      els.gpon.value = ''; els.fiber.value = ''; els.mxk.value = '';
+      lastAccount = account;
+    }
+
+    if (!els.fsan.value) setStatus('Extracted, but no FSAN was found in the text.', 'err');
+    else if (!cm) setStatus('Extracted. No coordinates in the text, so type them in if you have them.', 'ok');
+    else setStatus('Extracted. Search the FSAN in NetHorizhon, then fill the yellow fields.', 'ok');
+  }
+
+  function buildSummary() {
+    var c = els.coords.value.trim();
+    var url = c ? mapsUrl(c) : '';
+    return 'Numero de Cuenta: ' + els.cuenta.value + '\n' +
+      'Nombre: ' + els.nombre.value + '\n' +
+      'Telefono: ' + els.tel.value + '\n' +
+      'Direccion: ' + els.dir.value + '\n' +
+      'MXK: ' + els.mxk.value + '\n' +
+      'Fiberhood: ' + els.fiber.value + '\n' +
+      'Gpon: ' + els.gpon.value + '\n' +
+      'Coordenadas: ' + (url || c);
+  }
+
+  function copyText(text, okMsg, fallbackEl) {
+    function fallback() {
+      var ta = fallbackEl || document.createElement('textarea');
+      if (!fallbackEl) { ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); }
+      ta.focus(); ta.select();
+      var done = false;
+      try { done = document.execCommand('copy'); } catch (e) {}
+      if (!fallbackEl) document.body.removeChild(ta);
+      setStatus(done ? okMsg : 'Copy was blocked. Select the text and copy it manually.', done ? 'ok' : 'err');
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { setStatus(okMsg, 'ok'); }, fallback);
+    } else { fallback(); }
+  }
+
+  function clearAll() {
+    els.input.value = '';
+    [els.cuenta, els.nombre, els.tel, els.dir, els.coords, els.fsan, els.gpon, els.fiber, els.mxk].forEach(function (e) { e.value = ''; });
+    lastAccount = '';
+    renderCoords();
+    setStatus('');
+    els.input.focus();
+  }
+
+  $('btn-extract').addEventListener('click', extract);
+  $('btn-clear').addEventListener('click', clearAll);
+  $('btn-copy').addEventListener('click', function () { copyText(buildSummary(), 'Copied all fields.'); });
+  $('btn-fsan').addEventListener('click', function () {
+    if (!els.fsan.value) { setStatus('No FSAN to copy yet.', 'err'); return; }
+    copyText(els.fsan.value, 'FSAN copied.', els.fsan);
+  });
+  els.input.addEventListener('paste', function () { setTimeout(function () { if (els.input.value.trim()) extract(); }, 0); });
+  els.coords.addEventListener('input', renderCoords);
+  renderCoords();
+})();
+</script>
