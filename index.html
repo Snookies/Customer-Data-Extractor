@@ -1,3 +1,4 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>Customer Data Extractor</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -80,6 +81,18 @@ button.small { padding: 5px 10px; font-size: 12px; }
 .status.err { color: #c0392b; }
 .hint { font-size: 12px; color: var(--muted); margin: 0; }
 .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; background: var(--manual); border: 1px solid var(--manual-line); vertical-align: -1px; margin-right: 4px; }
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); }
+.tab { border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; padding: 8px 12px; margin-bottom: -1px; color: var(--muted); }
+.tab:hover { color: var(--fg); border-color: transparent; }
+.tab[aria-selected="true"] { color: var(--fg); border-bottom-color: var(--accent); }
+textarea.email { min-height: 270px; font-family: var(--font-body); font-size: 13.5px; }
+#notice { min-height: 300px; }
+.mail-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.mail-head label { font-weight: 600; font-size: 13px; }
+dl.facts { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 4px 10px; margin: 0; font-size: 13px; }
+dl.facts dt { color: var(--muted); }
+dl.facts dd { margin: 0; font-family: var(--font-mono); font-size: 12px; overflow-wrap: anywhere; }
+.missing { font-family: var(--font-body); font-size: 12px; padding: 1px 6px; border-radius: 4px; background: var(--manual); border: 1px solid var(--manual-line); }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 
@@ -89,7 +102,12 @@ button.small { padding: 5px 10px; font-size: 12px; }
     <p class="sub">Runs in your browser. Nothing you paste is sent or saved anywhere.</p>
   </header>
 
-  <div class="grid">
+  <div class="tabs" role="tablist" aria-label="Tools">
+    <button class="tab" id="tab-customer" role="tab" type="button" aria-selected="true" aria-controls="view-customer">Customer data</button>
+    <button class="tab" id="tab-notice" role="tab" type="button" aria-selected="false" aria-controls="view-notice" tabindex="-1">Copyright notice</button>
+  </div>
+
+  <div class="grid" id="view-customer" role="tabpanel" aria-labelledby="tab-customer">
     <section class="panel" aria-labelledby="h-in">
       <h2 id="h-in"><span>Pasted customer text</span></h2>
       <textarea id="input" spellcheck="false" placeholder="Paste the copied customer text here. The last Customer: block is used."></textarea>
@@ -107,7 +125,7 @@ button.small { padding: 5px 10px; font-size: 12px; }
       <div class="field"><label for="f-tel">Telefono</label><div class="row"><input type="text" id="f-tel"></div></div>
       <div class="field"><label for="f-dir">Direccion</label><div class="row"><input type="text" id="f-dir"></div></div>
       <div class="field"><label for="f-coords">Coordenadas</label>
-        <div class="row"><input type="text" id="f-coords" class="mono" placeholder="18.4469, -66.0723" autocomplete="off"><a class="btn" id="btn-map" href="#" target="_blank" rel="noopener" hidden>Open map</a></div>
+        <div class="row"><input type="text" id="f-coords" class="mono" placeholder="18.4655, -66.1057" autocomplete="off"><a class="btn" id="btn-map" href="#" target="_blank" rel="noopener" hidden>Open map</a></div>
       </div>
 
       <div class="field"><label for="f-mxk">MXK</label><div class="row"><input type="text" id="f-mxk" class="mono" autocomplete="off"></div></div>
@@ -125,6 +143,29 @@ button.small { padding: 5px 10px; font-size: 12px; }
         <button class="primary" id="btn-copy" type="button">Copy all</button>
         <span class="status" id="status" role="status" aria-live="polite"></span>
       </div>
+    </section>
+  </div>
+
+  <div class="grid" id="view-notice" role="tabpanel" aria-labelledby="tab-notice" hidden>
+    <section class="panel" aria-labelledby="h-notice">
+      <h2 id="h-notice"><span>Copyright notice</span></h2>
+      <textarea id="notice" spellcheck="false" placeholder="Paste the notice here (ACNS XML)."></textarea>
+      <div class="actions">
+        <button class="primary" id="btn-gen" type="button">Write emails</button>
+        <button id="btn-notice-clear" type="button">Clear</button>
+        <span class="status" id="notice-status" role="status" aria-live="polite"></span>
+      </div>
+      <div class="divider">Extracted from the notice</div>
+      <div id="facts"><p class="hint">The fields found in the notice appear here. Check them against the original.</p></div>
+    </section>
+
+    <section class="panel" aria-labelledby="h-mail">
+      <h2 id="h-mail"><span>Emails</span></h2>
+      <div class="mail-head"><label for="mail-es">Español</label><button class="small" id="copy-es" type="button">Copy</button></div>
+      <textarea id="mail-es" class="email" spellcheck="false"></textarea>
+      <div class="mail-head"><label for="mail-en">English</label><button class="small" id="copy-en" type="button">Copy</button></div>
+      <textarea id="mail-en" class="email" spellcheck="false"></textarea>
+      <p class="hint">The emails can be edited before copying. The file name is left out of them. Case ID, port, timestamp and hash are shown at left for your records.</p>
     </section>
   </div>
 </div>
@@ -256,3 +297,212 @@ button.small { padding: 5px 10px; font-size: 12px; }
   renderCoords();
 })();
 </script>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var NA = '[no indicado / not provided]';
+  var POLICY = 'https://optico.criticalhub.com/residential/acceptable-use';
+
+  // --- Tabs ---
+  var tabs = [
+    { btn: $('tab-customer'), view: $('view-customer') },
+    { btn: $('tab-notice'), view: $('view-notice') }
+  ];
+  function showTab(i) {
+    tabs.forEach(function (t, j) {
+      t.btn.setAttribute('aria-selected', j === i ? 'true' : 'false');
+      t.btn.tabIndex = j === i ? 0 : -1;
+      t.view.hidden = j !== i;
+    });
+  }
+  tabs.forEach(function (t, i) {
+    t.btn.addEventListener('click', function () { showTab(i); });
+    t.btn.addEventListener('keydown', function (e) {
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      var n = (i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length;
+      showTab(n);
+      tabs[n].btn.focus();
+    });
+  });
+
+  // --- Copyright notice ---
+  var noticeEl = $('notice'), esEl = $('mail-es'), enEl = $('mail-en');
+  var factsEl = $('facts'), statusEl = $('notice-status');
+  var factsHint = factsEl.innerHTML;
+  var statusTimer;
+
+  function setStatus(msg, kind, sticky) {
+    statusEl.textContent = msg;
+    statusEl.className = 'status' + (kind ? ' ' + kind : '');
+    clearTimeout(statusTimer);
+    if (msg && !sticky) statusTimer = setTimeout(function () { statusEl.textContent = ''; statusEl.className = 'status'; }, 4000);
+  }
+
+  function one(parent, name) {
+    return parent ? (parent.getElementsByTagNameNS('*', name)[0] || null) : null;
+  }
+  function txt(parent, name) {
+    var el = one(parent, name);
+    return el ? el.textContent.trim() : '';
+  }
+
+  function parseNotice(raw) {
+    var m = /<Infringement[\s>][\s\S]*<\/Infringement>/.exec(raw);
+    if (!m) return { kind: 'unrecognized' };
+    var doc = new DOMParser().parseFromString(m[0], 'application/xml');
+    if (doc.getElementsByTagName('parsererror').length) return { kind: 'badxml' };
+    var root = doc.documentElement;
+    var comp = one(root, 'Complainant'), src = one(root, 'Source');
+    var sub = one(src, 'SubType');
+    var items = Array.prototype.map.call(root.getElementsByTagNameNS('*', 'Item'), function (it) {
+      var h = one(it, 'Hash');
+      return {
+        title: txt(it, 'Title'),
+        file: txt(it, 'FileName'),
+        hash: h ? h.textContent.trim() : '',
+        hashType: h ? (h.getAttribute('Type') || '') : ''
+      };
+    });
+    return {
+      kind: 'ok',
+      caseId: txt(one(root, 'Case'), 'ID'),
+      entity: txt(comp, 'Entity'),
+      contact: txt(comp, 'Contact'),
+      ip: txt(src, 'IP_Address'),
+      port: txt(src, 'Port'),
+      time: txt(src, 'TimeStamp'),
+      proto: txt(src, 'Type') || (sub ? (sub.getAttribute('Protocol') || '') : ''),
+      items: items
+    };
+  }
+
+  function build(d) {
+    var entity = d.entity || NA, ip = d.ip || NA, proto = d.proto || NA;
+    var titles = d.items.length ? d.items.map(function (it) { return it.title || NA; }) : [NA];
+    function bullets(label) {
+      return titles.map(function (t) { return '- ' + label + ': ' + t; });
+    }
+    var es = [
+      'Saludos,',
+      '',
+      'Hemos recibido una notificación de ' + entity + ' sobre la dirección IP asignada a su conexión. Según dicha notificación, se detectó el intercambio mediante ' + proto + ' del siguiente contenido protegido:',
+      ''
+    ].concat(bullets('Título'), [
+      '- Dirección IP: ' + ip,
+      '',
+      'Le pedimos que revise los dispositivos conectados, detenga cualquier programa de intercambio de archivos (torrent), elimine el contenido y proteja su red (cambie la contraseña de Wi-Fi y verifique que no haya dispositivos desconocidos).',
+      '',
+      'Los avisos repetidos pueden resultar en la suspensión del servicio, conforme a nuestra política de uso aceptable: ' + POLICY + '.',
+      '',
+      'Cordialmente,',
+      'Support Team'
+    ]).join('\n');
+    var en = [
+      'Greetings,',
+      '',
+      'We received a notice from ' + entity + ' regarding the IP address assigned to your connection. According to the notice, the following protected content was detected being shared via ' + proto + ':',
+      ''
+    ].concat(bullets('Title'), [
+      '- IP address: ' + ip,
+      '',
+      'Please check the connected devices, stop any file-sharing (torrent) software, remove the content, and secure your network (change your Wi-Fi password and look for unknown devices).',
+      '',
+      'Repeated warnings may result in suspension of service, in accordance with our acceptable use policy: ' + POLICY + '.',
+      '',
+      'Regards,',
+      'Support Team'
+    ]).join('\n');
+    return { es: es, en: en };
+  }
+
+  function addRow(dl, label, value) {
+    var dt = document.createElement('dt');
+    dt.textContent = label;
+    var dd = document.createElement('dd');
+    if (value) {
+      dd.textContent = value;
+    } else {
+      var s = document.createElement('span');
+      s.className = 'missing';
+      s.textContent = 'not provided';
+      dd.appendChild(s);
+    }
+    dl.appendChild(dt);
+    dl.appendChild(dd);
+  }
+
+  function renderFacts(d) {
+    factsEl.textContent = '';
+    var dl = document.createElement('dl');
+    dl.className = 'facts';
+    addRow(dl, 'Case ID', d.caseId);
+    addRow(dl, 'Complainant', d.entity ? d.entity + (d.contact ? ' (' + d.contact + ')' : '') : '');
+    addRow(dl, 'Source IP', d.ip);
+    addRow(dl, 'Port', d.port);
+    addRow(dl, 'Timestamp (UTC)', d.time);
+    addRow(dl, 'Protocol', d.proto);
+    if (!d.items.length) addRow(dl, 'Content', '');
+    d.items.forEach(function (it, i) {
+      var n = d.items.length > 1 ? ' ' + (i + 1) : '';
+      addRow(dl, 'Title' + n, it.title);
+      addRow(dl, 'File name' + n, it.file);
+      addRow(dl, 'Hash' + n, it.hash ? (it.hashType ? it.hashType + ': ' : '') + it.hash : '');
+    });
+    factsEl.appendChild(dl);
+  }
+
+  function generate() {
+    var raw = noticeEl.value.trim();
+    if (!raw) { setStatus('Paste the notice first.', 'err', true); return; }
+    var d = parseNotice(raw);
+    if (d.kind !== 'ok') {
+      esEl.value = '';
+      enEl.value = '';
+      factsEl.innerHTML = factsHint;
+      setStatus(d.kind === 'badxml'
+        ? 'The XML could not be read. Check that the whole notice was pasted.'
+        : 'This does not look like a copyright infringement notice, so no email was written. Abuse, spam and malware notices need a different reply.',
+        'err', true);
+      return;
+    }
+    renderFacts(d);
+    var mail = build(d);
+    esEl.value = mail.es;
+    enEl.value = mail.en;
+    var complete = d.entity && d.ip && d.proto && d.items.length && d.items.every(function (it) { return it.title; });
+    if (complete) setStatus('Emails written. Check the extracted fields against the original notice.', 'ok', true);
+    else setStatus('Emails written, but some fields were not in the notice. Look for [no indicado / not provided] in the emails.', 'err', true);
+  }
+
+  function copyFrom(el, okMsg) {
+    var text = el.value;
+    if (!text) { setStatus('Nothing to copy yet.', 'err'); return; }
+    function fallback() {
+      el.focus();
+      el.select();
+      var done = false;
+      try { done = document.execCommand('copy'); } catch (e) {}
+      setStatus(done ? okMsg : 'Copy was blocked. Select the text and copy it manually.', done ? 'ok' : 'err');
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { setStatus(okMsg, 'ok'); }, fallback);
+    } else { fallback(); }
+  }
+
+  $('btn-gen').addEventListener('click', generate);
+  $('btn-notice-clear').addEventListener('click', function () {
+    noticeEl.value = '';
+    esEl.value = '';
+    enEl.value = '';
+    factsEl.innerHTML = factsHint;
+    setStatus('');
+    noticeEl.focus();
+  });
+  $('copy-es').addEventListener('click', function () { copyFrom(esEl, 'Spanish email copied.'); });
+  $('copy-en').addEventListener('click', function () { copyFrom(enEl, 'English email copied.'); });
+  noticeEl.addEventListener('paste', function () { setTimeout(function () { if (noticeEl.value.trim()) generate(); }, 0); });
+})();
+</script>
+
+</body></html>
