@@ -110,6 +110,8 @@ button.small { padding: 5px 10px; font-size: 12px; }
         <div class="row"><input type="text" id="f-coords" class="mono" placeholder="18.4655, -66.1057" autocomplete="off"><a class="btn" id="btn-map" href="#" target="_blank" rel="noopener" hidden>Open map</a></div>
       </div>
 
+      <div class="field"><label for="f-mxk">MXK</label><div class="row"><input type="text" id="f-mxk" class="mono" autocomplete="off"></div></div>
+
       <div class="divider">From NetHorizhon (type these in)</div>
 
       <div class="field"><label for="f-fsan">FSAN to search</label>
@@ -117,7 +119,6 @@ button.small { padding: 5px 10px; font-size: 12px; }
       </div>
       <div class="field"><label for="f-gpon">Gpon</label><div class="row"><input type="text" id="f-gpon" class="manual mono"></div></div>
       <div class="field"><label for="f-fiber">Fiberhood</label><div class="row"><input type="text" id="f-fiber" class="manual mono"></div></div>
-      <div class="field"><label for="f-mxk">MXK</label><div class="row"><input type="text" id="f-mxk" class="manual mono"></div></div>
       <p class="hint"><span class="swatch"></span>Yellow fields are filled by hand. They clear when a different account is extracted.</p>
 
       <div class="actions">
@@ -185,20 +186,25 @@ button.small { padding: 5px 10px; font-size: 12px; }
     if (fsan.toUpperCase().indexOf('ZNTS') === 0) fsan = fsan.slice(4);
     els.fsan.value = fsan.trim().toUpperCase();
 
+    var mxk = between('• MXK:', '• Position:');
+    if (!mxk) { var mm = /MXK:[ \t]*([^\r\n]+)/.exec(block); mxk = mm ? mm[1].trim() : ''; }
+
     var cm = /Coordinates:\s*(-?[\d.]+),\s*(-?[\d.]+)/.exec(block);
     var newAccount = account !== lastAccount;
+    if (mxk || newAccount) els.mxk.value = mxk;
     if (cm) els.coords.value = cm[1] + ', ' + cm[2];
     else if (newAccount) els.coords.value = '';
     renderCoords();
 
     if (newAccount) {
-      els.gpon.value = ''; els.fiber.value = ''; els.mxk.value = '';
+      els.gpon.value = ''; els.fiber.value = '';
       lastAccount = account;
     }
 
     if (!els.fsan.value) setStatus('Extracted, but no FSAN was found in the text.', 'err');
     else if (!cm) setStatus('Extracted. No coordinates in the text, so type them in if you have them.', 'ok');
-    else setStatus('Extracted. Search the FSAN in NetHorizhon, then fill the yellow fields.', 'ok');
+    else if (!mxk) setStatus('Extracted. No MXK in the text, so type it in.', 'ok');
+    else setStatus('Extracted. Search the FSAN in NetHorizhon for Gpon and Fiberhood.', 'ok');
   }
 
   function buildSummary() {
